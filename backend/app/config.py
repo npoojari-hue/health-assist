@@ -20,6 +20,7 @@ def _load_dotenv(path):
 
 
 _load_dotenv(BASE_DIR / ".env")
+os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")   # keep ChromaDB from sending anonymous usage events
 DATA_DIR = BASE_DIR / "data"
 KB_DIR = DATA_DIR / "knowledge_base"
 DB_PATH = DATA_DIR / "healthassist.db"

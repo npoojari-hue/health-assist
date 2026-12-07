@@ -19,20 +19,21 @@ profile  -> Python rules (guidelines.py) -> short habit notes -> (only these not
 - The **rules** do all the numbers. The **model** only rewrites retrieved passages in calm language and must tag every claim `[S1]`.
 - Personal fields (profile, question, answer) are **encrypted at rest** (Fernet) in SQLite; the model runs **locally**.
 
-## Current status (P4 prototype)
+## Final status (P5)
 
 | Requirement | Status | Where |
 |---|---|---|
 | FR1 Consent gate | Done | `main.py` (`require_consent`), `database.py` |
 | FR2 Habit profile, range-checked, view/edit | Done | `schemas.py`, `/api/profile`, `frontend/src/App.jsx` |
 | FR3 Guideline rules (sleep by age, activity, strength, sitting, screen) | Done | `backend/app/guidelines.py` |
-| FR4 RAG answers with source title, organization, link | Partial (4 starter notes) | `rag.py`, `llm.py`, `pipeline.py`, `scripts/ingest.py` |
+| FR4 RAG answers with source title, organization, link | Partial (4 short notes) | `rag.py`, `llm.py`, `pipeline.py`, `scripts/ingest.py` |
 | FR5 Safety redirection (9-1-1, Health811 8-1-1, 9-8-8) | Done (keyword-based) | `safety.py` |
 | FR6 Decline when unsupported / invalid citation | Done | `rag.py`, `citations.py` |
 | FR7 History and 1-5 ratings | Done | `/api/history`, `/api/feedback` |
 | FR8 Delete all data | Done | `/api/my-data`, "Delete all my data" button |
 | NFR1 Encryption at rest, local LLM | Done | `crypto.py`, `llm.py` |
-| Evaluation (Llama vs Gemma, RAG vs no RAG) | Started: 52 of 60-70 cases, runner ready | `evaluation/` |
+| Evaluation (Llama vs Gemma, RAG vs no RAG) | Done on 52 synthetic cases (60-70 planned); results CSVs saved | `evaluation/results/` |
+| NFR4 median answer time of 30 s or less | **Not met** (33.6 s, Llama 3.1 8B with retrieval) | `evaluation/results/results_20261206_2234.csv` |
 
 ## Project structure
 ```
@@ -91,6 +92,12 @@ Generate your own key: `python -c "from cryptography.fernet import Fernet; print
 - Tests use fake model/search responses, so `python -m pytest` runs without Ollama.
 
 ## Final evaluation (P5)
+
+Final run (Llama 3.1 8B with retrieval, distance limit 0.65, 52 synthetic cases): outcome accuracy 51/52, 15/15 out-of-scope requests
+redirected, 11/11 unanswerable questions declined, guideline agreement 8/8, source hit 25/26, median answer time 33.6 s.
+The limit was tuned on the same 52 cases, so this is not an independent test. Without retrieval both models declined 0/11 unanswerable
+questions. Gemma 2 9B was run with retrieval before the final code changes. Not done: hand scoring of faithfulness and tone by both members,
+a peer usability check. See `docs/P5_FinalReport_CodeHealthCrew.pdf`.
 
 ```
 python -m scripts.sweep_threshold                  # retrieval-only tuning, no Ollama needed

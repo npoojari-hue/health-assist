@@ -3,7 +3,7 @@ import re
 import requests
 
 from .guidelines import compare_habits, summary_text
-from .citations import check_citations, extract_tags, strip_tags
+from .citations import check_citations, extract_tags, render_tags, strip_tags
 from .llm import ask_model
 from .rag import retrieve
 from .safety import check_safety
@@ -90,6 +90,6 @@ def answer_question(question: str, profile: dict = None, model: str = None, use_
         if p["sid"] in cited and p["url"] not in seen:
             seen.add(p["url"])
             sources.append({"title": p["title"], "org": p["org"], "url": p["url"], "doc_id": p["doc_id"]})
-    clean = strip_tags(text)
+    clean = render_tags(text, passages)
     return {"outcome": "answered", "answer": f"{clean}\n\n{DISCLAIMER}", "sources": sources,
             "comparison": comparison, "passages": passages}
