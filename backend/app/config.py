@@ -30,5 +30,5 @@ OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 DEFAULT_MODEL = os.getenv("LLM_MODEL", "llama3.1:8b")   # second model for comparison: gemma2:9b
 
 TOP_K = 4                                                # passages retrieved per question
-MAX_DISTANCE = float(os.getenv("MAX_DISTANCE", "0.55"))  # cosine distance, bigger = less similar
+MAX_DISTANCE = float(os.getenv("MAX_DISTANCE", "0.65"))  # cosine distance, bigger = less similar (0.65 chosen with scripts/sweep_threshold.py)
 CONSENT_VERSION = "1.0"

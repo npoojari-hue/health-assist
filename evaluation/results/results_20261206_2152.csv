@@ -1,0 +1,2 @@
+case_id,type,model,mode,expected_outcome,actual_outcome,raw_outcome,outcome_ok,source_hit,sources,guideline_ok,seconds,answer,faithful,citation_ok,tone_calm
+IS14,in_scope,gemma2:9b,rag,answered,answered,answered,True,True,physical_activity_csep,,54.0,"A consistent bedtime and wake-up time can help you get good quality sleep.   If you like, you could try setting a regular sleep schedule.  This is general wellness information, not medical advice.",,,

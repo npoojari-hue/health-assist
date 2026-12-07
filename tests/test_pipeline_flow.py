@@ -63,3 +63,40 @@ def test_model_offline_gives_a_friendly_error(monkeypatch):
     monkeypatch.setattr(pipeline, "ask_model", boom)
     r = pipeline.answer_question("How much sleep?")
     assert r["outcome"] == "error" and "Ollama" in r["answer"]
+
+
+def test_missing_tag_is_retried_once_and_then_answered(monkeypatch):
+    replies = iter(["Adults need 7 to 9 hours.", "Adults need 7 to 9 hours [S1]."])
+    monkeypatch.setattr(pipeline, "retrieve", lambda q: PASSAGES)
+    monkeypatch.setattr(pipeline, "ask_model", lambda system, user, model_name=None: next(replies))
+    r = pipeline.answer_question("How much sleep?")
+    assert r["outcome"] == "answered" and r["sources"][0]["doc_id"] == "physical_activity_csep"
+
+
+def test_retry_happens_only_once(monkeypatch):
+    calls = []
+    monkeypatch.setattr(pipeline, "retrieve", lambda q: PASSAGES)
+    monkeypatch.setattr(pipeline, "ask_model", lambda system, user, model_name=None: calls.append(1) or "No tag here.")
+    assert pipeline.answer_question("How much sleep?")["outcome"] == "declined_uncited"
+    assert len(calls) == 2
+
+
+def test_refusal_only_answer_with_tag_is_declined(monkeypatch):
+    fake(monkeypatch, reply="I cannot answer that question [S1].")
+    assert pipeline.answer_question("How much sleep does a newborn need?")["outcome"] == "declined_refusal"
+
+
+def test_no_rag_baseline_uses_its_own_prompt(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(pipeline, "ask_model", lambda system, user, m=None: seen.update(system=system) or "Adults need 7 to 9 hours.")
+    r = pipeline.answer_question("How much sleep?", use_rag=False)
+    assert r["outcome"] == "answered" and "ONLY the numbered passages" not in seen["system"]
+
+
+def test_timeout_is_reported_as_timeout(monkeypatch):
+    fake(monkeypatch)
+    def slow(*a, **k):
+        raise requests.Timeout()
+    monkeypatch.setattr(pipeline, "ask_model", slow)
+    r = pipeline.answer_question("How much sleep?")
+    assert r["outcome"] == "error" and "too long" in r["answer"]

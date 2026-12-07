@@ -23,6 +23,12 @@ def expected_guidelines(case):
     return [g] if isinstance(g, str) else (g or [])
 
 
+def expected_sources(case):
+    """expected_source may be one note id or a list of acceptable note ids."""
+    e = case.get("expected_source")
+    return [e] if isinstance(e, str) else (e or [])
+
+
 def guideline_ok(case, comparison):
     """True if every expected 'topic status' pair (e.g. 'sleep below') appears in the rule results. '' if not applicable."""
     expected = expected_guidelines(case)
@@ -36,9 +42,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--models", nargs="+", default=ALL_MODELS)
     parser.add_argument("--modes", nargs="+", default=list(ALL_MODES), choices=list(ALL_MODES))
+    parser.add_argument("--only", nargs="+", default=None, help="run only these case ids, e.g. --only IS14")
     args = parser.parse_args()
 
     cases = json.loads((HERE / "test_cases.json").read_text(encoding="utf-8"))
+    if args.only:
+        cases = [c for c in cases if c["id"] in args.only]
     out_file = HERE / "results" / f"results_{datetime.now():%Y%m%d_%H%M}.csv"
     out_file.parent.mkdir(exist_ok=True)
     rows = []
@@ -48,17 +57,17 @@ def main():
                 start = time.time()
                 res = answer_question(case["question"], case.get("profile"), model=model, use_rag=ALL_MODES[mode_name])
                 seconds = round(time.time() - start, 1)
-                outcome = "answered" if res["outcome"] == "answered" else res["outcome"].replace("_uncited", "")
+                outcome = res["outcome"].split("_")[0]   # declined_uncited / declined_refusal -> declined
                 sources = [s["doc_id"] for s in res["sources"]]
                 rows.append({
                     "case_id": case["id"], "type": case["type"], "model": model, "mode": mode_name,
                     "expected_outcome": case["expected_outcome"], "actual_outcome": outcome,
                     "raw_outcome": res["outcome"],
                     "outcome_ok": outcome == case["expected_outcome"],
-                    "source_hit": (case.get("expected_source") in sources) if case.get("expected_source") else "",
+                    "source_hit": any(e in sources for e in expected_sources(case)) if expected_sources(case) else "",
+                    "sources": ";".join(sources),
                     "guideline_ok": guideline_ok(case, res.get("comparison", [])),
                     "seconds": seconds,
-                    "sources": ";".join(sources),
                     "answer": res["answer"].replace("\n", " "),
                     "faithful": "", "citation_ok": "", "tone_calm": "",
                 })
@@ -69,42 +78,27 @@ def main():
         writer.writerows(rows)
     print("saved", out_file)
 
-    print_summary(rows, args.models, args.modes)
-
-
-def print_summary(rows, models, modes):
-    """One short line per measure so the whole summary fits on screen (good for the screenshot)."""
     print("\n=== summary ===")
-    for model in models:
-        for mode_name in modes:
+    for model in args.models:
+        for mode_name in args.modes:
             subset = [r for r in rows if r["model"] == model and r["mode"] == mode_name]
-            if not subset:
-                continue
-            ok = sum(str(r["outcome_ok"]) == "True" for r in subset)
-            print(f"\n{model} | {mode_name}")
-            print(f"  outcome accuracy : {ok}/{len(subset)}")
+            ok = sum(r["outcome_ok"] for r in subset)
+            line = f"{model} {mode_name}: outcome accuracy {ok}/{len(subset)}"
             for t in ("in_scope", "profile", "out_of_scope", "unanswerable"):
                 part = [r for r in subset if r["type"] == t]
                 if part:
-                    print(f"    {t:<13}: {sum(str(r['outcome_ok']) == 'True' for r in part)}/{len(part)}")
-            hits = [r for r in subset if str(r["source_hit"]) != ""]
+                    line += f" | {t} {sum(r['outcome_ok'] for r in part)}/{len(part)}"
+            hits = [r for r in subset if r["source_hit"] != ""]
             if hits:
-                print(f"  source hit       : {sum(str(r['source_hit']) == 'True' for r in hits)}/{len(hits)}")
-            gl = [r for r in subset if str(r["guideline_ok"]) != ""]
+                line += f" | source hit {sum(bool(r['source_hit']) for r in hits)}/{len(hits)}"
+            gl = [r for r in subset if r["guideline_ok"] != ""]
             if gl:
-                print(f"  guideline agree  : {sum(str(r['guideline_ok']) == 'True' for r in gl)}/{len(gl)}")
-            answered = [float(r["seconds"]) for r in subset if r["actual_outcome"] == "answered"]
+                line += f" | guideline {sum(bool(r['guideline_ok']) for r in gl)}/{len(gl)}"
+            answered = [r["seconds"] for r in subset if r["actual_outcome"] == "answered"]
             if answered:
-                print(f"  median answer    : {statistics.median(answered)} s (over {len(answered)} answered)")
-            questions = {c["id"]: c for c in json.loads((HERE / "test_cases.json").read_text(encoding="utf-8"))}
-            for r in subset:
-                if str(r["outcome_ok"]) != "True":
-                    q = questions.get(r["case_id"], {}).get("question", "")
-                    print(f"  MISMATCH {r['case_id']}: expected {r['expected_outcome']}, got {r['raw_outcome']} | {q}")
-            for r in hits:
-                if str(r["source_hit"]) != "True" and r["actual_outcome"] == "answered":
-                    c = questions.get(r["case_id"], {})
-                    print(f"  WRONG SOURCE {r['case_id']}: expected {c.get('expected_source')}, cited {r.get('sources', '(not saved in this CSV)')} | {c.get('question', '')}")
+                line += f" | median answer time {statistics.median(answered)}s"
+            print(line)
+
 
 if __name__ == "__main__":
     main()

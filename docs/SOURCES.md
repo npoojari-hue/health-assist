@@ -14,10 +14,10 @@ that the app shows to the user as the source of an answer.
 
 | File | Checked against official page | Checked by | Date | Terms of use reviewed | Notes |
 |---|---|---|---|---|---|
-| `physical_activity_csep.txt` | [ ] | | | [ ] | |
-| `sedentary_screen.txt` | [ ] | | | [ ] | |
-| `physical_activity_who.txt` | [ ] | | | [ ] | |
-| `hydration_nutrition.txt` | [ ] | | | [ ] | |
+| `physical_activity_csep.txt` | [x] | Web check with AI assistant; **team member to re-confirm** | 2026-12-06 | [ ] | Sleep 7-9 h (7-8 h for 65+), 150 min MVPA, strength 2 days, light activity, sedentary <= 8 h, screen <= 3 h all match the CSEP 24-Hour Movement Guidelines |
+| `sedentary_screen.txt` | [x] | Web check with AI assistant; **team member to re-confirm** | 2026-12-06 | [ ] | Sedentary <= 8 h, recreational screen <= 3 h, break up long sitting match CSEP |
+| `physical_activity_who.txt` | [x] | Web check with AI assistant; **team member to re-confirm** | 2026-12-06 | [ ] | 150-300 min moderate or 75-150 min vigorous, strength on 2+ days, "some activity is better than none" match WHO fact sheet |
+| `hydration_nutrition.txt` | [x] partly | Web check with AI assistant; **team member to re-confirm** | 2026-12-06 | [ ] | "Water as drink of choice" and "limit highly processed foods" confirmed. The Food Guide pages checked state no exact daily amount. The line on choosing plant-based protein more often was not seen in the pages checked; confirm or remove |
 
 Rules for editing the knowledge base: keep notes short and paraphrased, keep the TITLE / ORG / URL header, then run `python -m scripts.ingest`.
 Reference values used by the rules (`backend/app/guidelines.py`) must match these notes.

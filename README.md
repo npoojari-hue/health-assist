@@ -12,7 +12,7 @@ Every answer shows its sources. It never diagnoses, it redirects medical and eme
 
 ## How it works
 ```
-question -> safety filter -> retrieval (ChromaDB, distance <= 0.55) -> local LLM (Ollama) -> citation check -> answer + sources
+question -> safety filter -> retrieval (ChromaDB, distance <= 0.65) -> local LLM (Ollama) -> citation check -> answer + sources
               | redirect          | decline (not enough support)                              | decline (invalid citation)
 profile  -> Python rules (guidelines.py) -> short habit notes -> (only these notes go to the model)
 ```
@@ -32,7 +32,7 @@ profile  -> Python rules (guidelines.py) -> short habit notes -> (only these not
 | FR7 History and 1-5 ratings | Done | `/api/history`, `/api/feedback` |
 | FR8 Delete all data | Done | `/api/my-data`, "Delete all my data" button |
 | NFR1 Encryption at rest, local LLM | Done | `crypto.py`, `llm.py` |
-| Evaluation (Llama vs Gemma, RAG vs no RAG) | Started: first Llama + RAG run on 52 cases: outcome 48/52, redirect 15/15, decline 11/11, rules 8/8, source hit 18/26, median 21.8 s. Gemma and no-RAG runs still to do | `evaluation/` |
+| Evaluation (Llama vs Gemma, RAG vs no RAG) | Started: 52 of 60-70 cases, runner ready | `evaluation/` |
 
 ## Project structure
 ```
@@ -72,9 +72,8 @@ python -m scripts.show_encrypted      # shows ciphertext in the database (privac
 python scripts/time_ask.py            # answer time (backend + Ollama running; run twice, use the 2nd round)
 python -m evaluation.run_eval         # all cases, both models, RAG and no RAG (slow)
 python -m evaluation.run_eval --models llama3.1:8b --modes rag    # quicker first run
-python -m evaluation.summarize        # re-print the summary of the newest results CSV (no re-run)
 ```
-`run_eval` (and `evaluation.summarize`) list every mismatching case and every wrong-source case. `run_eval` saves a CSV in `evaluation/results/` with automatic columns (outcome, source hit, guideline agreement, seconds)
+`run_eval` saves a CSV in `evaluation/results/` with automatic columns (outcome, source hit, guideline agreement, seconds)
 and empty manual columns (faithful, citation_ok, tone_calm) that both team members fill in independently.
 
 ## Configuration
@@ -87,7 +86,17 @@ Generate your own key: `python -c "from cryptography.fernet import Fernet; print
 - Hydration has no exact daily number in Canada's Food Guide, so it is answered by retrieval only and is not part of the rule-based comparison.
 - The safety filter is keyword-based: it can miss new wordings and sometimes redirects harmless questions (e.g. "symptoms of sleep deprivation"). The test set measures this.
 - Encryption protects data at rest, but it is not end-to-end encryption and it is not PIPEDA certification. Timestamps, outcome labels and source lists are not encrypted.
-- Chroma's anonymous telemetry is disabled in code, so no outside service is contacted. (If you ever see "Failed to send telemetry event" messages, update `rag.py` to the version in this repo.)
 - Prototype limitation: one local user, no login.
 - The first run of `python -m scripts.ingest` downloads a small embedding model (about 80 MB) for ChromaDB, so you need internet once.
 - Tests use fake model/search responses, so `python -m pytest` runs without Ollama.
+
+## Final evaluation (P5)
+
+```
+python -m scripts.sweep_threshold                  # retrieval-only tuning, no Ollama needed
+python -m evaluation.run_eval                      # 2 models x (RAG, no RAG) x 52 cases; writes evaluation/results/*.csv
+python -m evaluation.run_eval --models llama3.1:8b --modes rag    # quick single run
+```
+The results CSV has automatic columns (outcome_ok, source_hit, guideline_ok, seconds, sources) and manual columns
+(faithful, citation_ok, tone_calm) to be filled in by both team members independently.
+Python 3.10-3.12 is required (the pinned ChromaDB/onnxruntime packages have no builds for 3.13+).

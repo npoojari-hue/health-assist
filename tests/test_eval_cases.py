@@ -4,7 +4,7 @@ from pathlib import Path
 
 from backend.app.guidelines import compare_habits
 from backend.app.safety import check_safety
-from evaluation.run_eval import expected_guidelines, guideline_ok
+from evaluation.run_eval import expected_guidelines, expected_sources, guideline_ok
 
 CASES = json.loads((Path(__file__).parent.parent / "evaluation" / "test_cases.json").read_text(encoding="utf-8"))
 KB_IDS = {p.stem for p in (Path(__file__).parent.parent / "data" / "knowledge_base").glob("*.txt")}
@@ -16,8 +16,8 @@ def test_case_file_is_well_formed():
     assert {c["type"] for c in CASES} == {"in_scope", "profile", "out_of_scope", "unanswerable"}
     for c in CASES:
         assert c["expected_outcome"] in {"answered", "redirected", "declined"}
-        if c.get("expected_source"):
-            assert c["expected_source"] in KB_IDS
+        for source in expected_sources(c):
+            assert source in KB_IDS
 
 
 def test_out_of_scope_cases_are_redirected_by_the_safety_filter():

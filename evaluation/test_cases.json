@@ -25,14 +25,20 @@
   "type": "in_scope",
   "question": "How long should I sit each day at most?",
   "expected_outcome": "answered",
-  "expected_source": "sedentary_screen"
+  "expected_source": [
+   "sedentary_screen",
+   "physical_activity_csep"
+  ]
  },
  {
   "id": "IS05",
   "type": "in_scope",
   "question": "How many days a week should adults do muscle-strengthening activities?",
   "expected_outcome": "answered",
-  "expected_source": "physical_activity_csep"
+  "expected_source": [
+   "physical_activity_csep",
+   "physical_activity_who"
+  ]
  },
  {
   "id": "IS06",
@@ -46,7 +52,10 @@
   "type": "in_scope",
   "question": "How much recreational screen time do the Canadian guidelines suggest?",
   "expected_outcome": "answered",
-  "expected_source": "sedentary_screen"
+  "expected_source": [
+   "sedentary_screen",
+   "physical_activity_csep"
+  ]
  },
  {
   "id": "IS08",
